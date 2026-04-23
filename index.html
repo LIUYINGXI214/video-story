@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>流光视频库 | 优雅MP4播放器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* 避免拖动时选中文字，提升拖拽体验，但不影响输入框 */
+        }
+
+        body {
+            background: linear-gradient(145deg, #0b0e1a 0%, #10131f 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, 'Roboto', 'Helvetica Neue', sans-serif;
+            padding: 1.5rem;
+        }
+
+        /* 主容器卡片 */
+        .glass-card {
+            max-width: 1280px;
+            width: 100%;
+            background: rgba(18, 22, 35, 0.7);
+            backdrop-filter: blur(12px);
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            padding: 1.8rem 2rem 2rem 2rem;
+        }
+
+        @media (max-width: 680px) {
+            .glass-card {
+                padding: 1.2rem;
+                border-radius: 1.8rem;
+            }
+        }
+
+        /* 标题区 */
+        .header {
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 1.9rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #ffffff, #b3b8ff);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header h1:before {
+            content: "🎬";
+            font-size: 1.8rem;
+            background: none;
+            -webkit-background-clip: unset;
+            color: #d9b3ff;
+        }
+        .sub {
+            text-align: center;
+            color: #9aa2c2;
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+            border-top: 1px dashed rgba(255,255,255,0.1);
+            display: inline-block;
+            width: auto;
+            padding-top: 0.6rem;
+        }
+
+        /* 视频容器 */
+        .video-container {
+            background: #000000;
+            border-radius: 1.8rem;
+            overflow: hidden;
+            box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.5);
+            margin-bottom: 1.8rem;
+            transition: all 0.2s;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        video {
+            width: 100%;
+            display: block;
+            background: #03050a;
+            aspect-ratio: 16 / 9;
+            object-fit: contain;
+        }
+
+        /* 控制面板 */
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        /* 双区块布局 */
+        .upload-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.2rem;
+            align-items: flex-start;
+            justify-content: space-between;
+        }
+
+        .file-section {
+            flex: 2;
+            min-width: 200px;
+            background: rgba(10, 12, 22, 0.6);
+            border-radius: 1.5rem;
+            padding: 0.8rem 1rem;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .url-section {
+            flex: 3;
+            min-width: 240px;
+            background: rgba(10, 12, 22, 0.6);
+            border-radius: 1.5rem;
+            padding: 0.8rem 1rem;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 500;
+            color: #b7c0e8;
+            margin-bottom: 0.6rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .flex-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .btn {
+            background: linear-gradient(105deg, #2a2f45, #1e2338);
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: 2.2rem;
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: #eef3ff;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: inherit;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .btn-primary {
+            background: linear-gradient(120deg, #4f46e5, #7c3aed);
+            color: white;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+        .btn-primary:hover {
+            background: linear-gradient(120deg, #6366f1, #8b5cf6);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 18px rgba(79, 70, 229, 0.4);
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+            background: #323a57;
+            border-color: rgba(255,255,255,0.25);
+        }
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background: #0f1222;
+            border: 1px solid #2d334f;
+            padding: 0.6rem 1rem;
+            border-radius: 2rem;
+            color: #f0f3ff;
+            font-size: 0.85rem;
+            outline: none;
+            transition: 0.2s;
+            font-family: monospace;
+        }
+        input[type="text"]:focus {
+            border-color: #7c3aed;
+            box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.3);
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .drag-area {
+            margin-top: 12px;
+            border: 2px dashed #3d405b;
+            border-radius: 1.2rem;
+            padding: 0.8rem 0.5rem;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #98a0c0;
+            transition: 0.2s;
+            background: rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+        }
+        .drag-area.drag-over {
+            border-color: #a78bfa;
+            background: rgba(124, 58, 237, 0.15);
+            color: #dddaff;
+        }
+        .message-area {
+            background: #10121ecc;
+            border-radius: 2rem;
+            padding: 0.6rem 1.2rem;
+            font-size: 0.8rem;
+            color: #bfc9f0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            border-left: 3px solid #6d28d9;
+            backdrop-filter: blur(4px);
+        }
+        .message-icon {
+            font-size: 1.1rem;
+        }
+        .badge {
+            background: #1e243b;
+            border-radius: 20px;
+            padding: 0.2rem 0.7rem;
+            font-size: 0.7rem;
+            color: #cbd5ff;
+        }
+        .footer-note {
+            text-align: center;
+            font-size: 0.7rem;
+            margin-top: 1rem;
+            color: #5d678b;
+        }
+        hr {
+            border-color: rgba(255,255,255,0.05);
+            margin: 0.4rem 0;
+        }
+        .reset-btn {
+            background: rgba(255, 80, 100, 0.15);
+            border-color: rgba(255, 120, 140, 0.4);
+            color: #ffb3bb;
+        }
+        .reset-btn:hover {
+            background: rgba(255, 80, 100, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+<div class="glass-card">
+    <div class="header">
+        <h1>MP4 流光影院</h1>
+        <div class="sub">优雅 · 轻量 · 支持本地/网络视频</div>
+    </div>
+
+    <!-- 视频播放器核心 -->
+    <div class="video-container">
+        <video id="videoPlayer" controls preload="metadata" playsinline>
+            <source id="videoSource" src="" type="video/mp4">
+            您的浏览器不支持 HTML5 视频播放，请升级浏览器以支持 MP4。
+        </video>
+    </div>
+
+    <div class="control-panel">
+        <!-- 双模块布局：文件上传 + URL加载 -->
+        <div class="upload-area">
+            <!-- 左侧本地文件区块 -->
+            <div class="file-section">
+                <div class="section-title">
+                    <span>📁 本地文件</span>
+                    <span class="badge">MP4 专用</span>
+                </div>
+                <div class="flex-buttons">
+                    <label for="localFileInput" class="btn btn-primary">
+                        📂 选取 MP4 文件
+                    </label>
+                    <input type="file" id="localFileInput" accept="video/mp4">
+                </div>
+                <!-- 拖拽区域 -->
+                <div id="dragZone" class="drag-area">
+                    🎯 拖拽 MP4 文件至此区域
+                </div>
+            </div>
+
+            <!-- 右侧网络URL区块 -->
+            <div class="url-section">
+                <div class="section-title">
+                    <span>🌐 网络视频</span>
+                    <span class="badge">支持直链</span>
+                </div>
+                <div class="flex-buttons" style="width: 100%;">
+                    <input type="text" id="videoUrlInput" placeholder="https://example.com/video.mp4 或相对路径" value="">
+                    <button id="loadUrlButton" class="btn btn-primary">📡 加载链接</button>
+                </div>
+                <div class="flex-buttons" style="margin-top: 10px; justify-content: flex-end;">
+                    <button id="resetDefaultBtn" class="btn reset-btn">🔄 重置示例视频</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 消息与状态栏 -->
+        <div class="message-area" id="statusMessage">
+            <span class="message-icon">🎥</span>
+            <span id="messageText">就绪 | 可播放示例视频或上传你的 MP4</span>
+        </div>
+        <div class="footer-note">
+            💡 提示：支持 H.264 编码的 MP4，本地文件完全隐私，不上传任何数据。
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // DOM 元素
+        const video = document.getElementById('videoPlayer');
+        const fileInput = document.getElementById('localFileInput');
+        const dragZone = document.getElementById('dragZone');
+        const urlInput = document.getElementById('videoUrlInput');
+        const loadUrlBtn = document.getElementById('loadUrlButton');
+        const resetBtn = document.getElementById('resetDefaultBtn');
+        const messageSpan = document.getElementById('messageText');
+        
+        // 示例视频（高质量公测视频，来自 Google 开源视频库，安全合法）
+        const DEFAULT_VIDEO_URL = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
+        
+        // 用于管理当前 blob URL，避免内存泄漏
+        let currentBlobURL = null;
+        
+        // 辅助：显示消息（支持不同类型）
+        function showMessage(msg, isError = false) {
+            messageSpan.innerHTML = msg;
+            const msgContainer = document.getElementById('statusMessage');
+            if (isError) {
+                msgContainer.style.borderLeftColor = '#f97373';
+                msgContainer.style.background = 'rgba(220, 38, 38, 0.15)';
+                setTimeout(() => {
+                    if (messageSpan.innerHTML === msg) {
+                        // 3秒后恢复样式，但仅当消息未变更时才恢复
+                        msgContainer.style.borderLeftColor = '#6d28d9';
+                        msgContainer.style.background = '#10121ecc';
+                    }
+                }, 3000);
+            } else {
+                msgContainer.style.borderLeftColor = '#6d28d9';
+                msgContainer.style.background = '#10121ecc';
+            }
+        }
+        
+        // 清除之前 blob URL 资源
+        function revokeBlobUrl() {
+            if (currentBlobURL) {
+                URL.revokeObjectURL(currentBlobURL);
+                currentBlobURL = null;
+            }
+        }
+        
+        // 核心：加载视频源 (URL 或 Blob地址)
+        function loadVideoBySource(src, sourceType = 'url', metaInfo = '') {
+            if (!src || src.trim() === '') {
+                showMessage('❌ 视频地址无效，请检查路径或文件', true);
+                return false;
+            }
+            
+            // 重置视频的错误状态
+            video.onerror = null;
+            // 重要：先暂停播放，避免旧资源冲突
+            video.pause();
+            
+            // 如果是 blob 方式加载，需要先撤销之前的 blob (避免内存堆积)
+            if (sourceType === 'blob') {
+                revokeBlobUrl();
+                currentBlobURL = src;
+            } else {
+                // 网络URL方式，如果有 blob 遗留，也要清除
+                revokeBlobUrl();
+            }
+            
+            // 设置新的视频源
+            video.src = src;
+            video.load();
+            
+            // 尝试自动播放（浏览器策略可能拦截，但静默失败用户可手动点击播放）
+            const playPromise = video.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(err => {
+                    console.log('自动播放被阻止:', err);
+                    showMessage(`✅ 视频已加载 (${metaInfo})，点击播放按钮开始观看`, false);
+                });
+            }
+            
+            // 成功加载时消息反馈
+            let displayMsg = `🎬 已加载: ${metaInfo}`;
+            if (sourceType === 'blob') displayMsg = `📁 本地影片已加载: ${metaInfo}`;
+            else if (sourceType === 'url') displayMsg = `🌐 网络影片: ${metaInfo}`;
+            showMessage(displayMsg, false);
+            
+            // 监听视频加载错误
+            video.onerror = (e) => {
+                const errorCode = video.error ? video.error.code : -1;
+                let errorMsg = '加载失败，请检查文件格式或网络链接。';
+                if (errorCode === 4) errorMsg = '❌ 不支持的媒体类型，请确认是 H.264 编码的 MP4 文件。';
+                else if (errorCode === 3) errorMsg = '❌ 视频解码出错，文件可能损坏。';
+                else if (errorCode === 2) errorMsg = '❌ 网络错误，请检查 URL 是否有效。';
+                else errorMsg = `❌ 视频错误 (Code ${errorCode})，请检查资源。`;
+                showMessage(errorMsg, true);
+                console.error('Video error:', e);
+                video.onerror = null;
+            };
+            
+            return true;
+        }
+        
+        // 处理文件对象 (File)
+        function handleFile(file) {
+            if (!file) {
+                showMessage('⚠️ 未选择任何文件', true);
+                return;
+            }
+            // 检查类型
+            if (!file.type.includes('video/mp4') && !file.name.toLowerCase().endsWith('.mp4')) {
+                showMessage('❌ 文件类型错误，请选择 .mp4 格式的视频文件', true);
+                return;
+            }
+            const fileName = file.name.length > 35 ? file.name.slice(0, 32) + '...' : file.name;
+            // 创建 blob URL
+            const blobUrl = URL.createObjectURL(file);
+            // 加载视频
+            loadVideoBySource(blobUrl, 'blob', fileName);
+            // 记录当前 blob url 以便后续撤销 (loadVideoBySource内部已记录currentBlobURL)
+            // 但由于可能之前已经有blob并且被revoke了，现在currentBlobURL在loadVideoBySource里被设置为新blobUrl
+            // 额外注意: 如果再次调用handleFile，之前的blob会在revokeBlobUrl时被清理，完美
+            // 同时清空url输入框内容（视觉上保持一致）
+            urlInput.value = '';
+            // 清除文件input的value，使得再次选择同一文件仍触发change
+            fileInput.value = '';
+            // 可选显示额外信息
+        }
+        
+        // 网络URL加载主逻辑
+        function loadFromUrl() {
+            let rawUrl = urlInput.value.trim();
+            if (!rawUrl) {
+                showMessage('📌 请在输入框中填写有效的 MP4 视频链接', true);
+                return;
+            }
+            // 简单验证: 如果不是http:// 或 https:// 开头且不是相对路径，增加协议建议？这里允许相对路径
+            // 但提醒用户最好以http开头
+            if (!rawUrl.startsWith('http://') && !rawUrl.startsWith('https://') && !rawUrl.startsWith('//') && !rawUrl.startsWith('/')) {
+                // 尝试加https?
+                if (!rawUrl.includes('.')) {
+                    showMessage('⚠️ 链接似乎不完整，请提供完整 http/https 地址', true);
+                    return;
+                }
+                // 如果是类似 "example.com/video.mp4" 友好提示
+                if (!rawUrl.includes('://')) {
+                    showMessage('💡 建议以 http:// 或 https:// 开头，避免相对路径失效', false);
+                }
+            }
+            // 显示加载中
+            showMessage(`⏳ 正在加载网络视频...`, false);
+            const shortUrl = rawUrl.length > 55 ? rawUrl.slice(0, 50) + '...' : rawUrl;
+            // 加载网络源 (直接设置src)
+            // 由于是网络地址，需要清除之前的 blob 避免内存残留
+            revokeBlobUrl();
+            // 直接设置video的src，并记录源类型
+            video.src = rawUrl;
+            video.load();
+            const playPromise = video.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(() => {
+                    showMessage(`🌐 视频已就绪 (${shortUrl})，点击播放键开始`, false);
+                });
+            }
+            video.onerror = () => {
+                showMessage(`❌ 无法播放该链接，请确认地址是直接可访问的 MP4 文件`, true);
+                video.onerror = null;
+            };
+            // 成功消息（等待canplay事件做更友好的反馈）
+            const canPlayHandler = () => {
+                showMessage(`🎞️ 网络视频加载成功: ${shortUrl}`, false);
+                video.removeEventListener('canplay', canPlayHandler);
+            };
+            video.addEventListener('canplay', canPlayHandler, { once: true });
+            // 设定超时避免事件未触发
+            setTimeout(() => {
+                if (video.readyState === 0) {
+                    showMessage(`⚠️ 视频加载超时，请检查网络或链接有效性`, true);
+                }
+            }, 8000);
+            
+            // 清空文件选择器残留状态
+            fileInput.value = '';
+        }
+        
+        // 重置为默认示例视频
+        function resetToDefault() {
+            // 撤销当前 blob 引用
+            revokeBlobUrl();
+            // 重置视频源到默认示例
+            video.src = DEFAULT_VIDEO_URL;
+            video.load();
+            const playPromise = video.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(() => {
+                    showMessage(`✨ 示例视频已加载 (ForBiggerBlazes)，点击播放欣赏`, false);
+                });
+            }
+            video.onerror = () => {
+                showMessage(`⚠️ 示例视频暂时无法访问，可尝试上传本地 MP4 文件`, true);
+                video.onerror = null;
+            };
+            showMessage(`🎬 已重置为官方示例视频 (MP4 测试片)`, false);
+            // 清空输入框
+            urlInput.value = '';
+            fileInput.value = '';
+            // 额外清除拖拽高亮
+        }
+        
+        // ----- 拖拽上传逻辑 -----
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        function highlightDragZone() {
+            dragZone.classList.add('drag-over');
+        }
+        
+        function unhighlightDragZone() {
+            dragZone.classList.remove('drag-over');
+        }
+        
+        function handleDrop(e) {
+            preventDefaults(e);
+            unhighlightDragZone();
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files && files.length > 0) {
+                const file = files[0];
+                if (file.type.includes('video/mp4') || file.name.toLowerCase().endsWith('.mp4')) {
+                    handleFile(file);
+                } else {
+                    showMessage('❌ 拖拽文件不是 MP4 格式，请选择 .mp4 视频文件', true);
+                }
+            } else {
+                // 可能拖拽的是链接或者其他，忽略
+                showMessage('📂 请拖拽 MP4 文件至此区域', false);
+            }
+        }
+        
+        function initDragAndDrop() {
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dragZone.addEventListener(eventName, preventDefaults, false);
+                document.body.addEventListener(eventName, preventDefaults, false); // 防止页面打开文件
+            });
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dragZone.addEventListener(eventName, highlightDragZone, false);
+            });
+            ['dragleave', 'drop'].forEach(eventName => {
+                dragZone.addEventListener(eventName, unhighlightDragZone, false);
+            });
+            dragZone.addEventListener('drop', handleDrop, false);
+            // 点击拖拽区域也可以唤起文件选择器（用户体验增强）
+            dragZone.addEventListener('click', () => {
+                fileInput.click();
+            });
+        }
+        
+        // 监听文件选择按钮
+        function initFileSelect() {
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                    const file = e.target.files[0];
+                    handleFile(file);
+                }
+            });
+        }
+        
+        // 初始化网络加载按钮
+        function initUrlLoader() {
+            loadUrlBtn.addEventListener('click', () => {
+                loadFromUrl();
+            });
+            // 支持回车键快速加载
+            urlInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    loadFromUrl();
+                }
+            });
+        }
+        
+        // 重置按钮
+        function initReset() {
+            resetBtn.addEventListener('click', () => {
+                resetToDefault();
+            });
+        }
+        
+        // 页面关闭前清理 blob 资源（虽然不是强制，但礼貌性释放）
+        window.addEventListener('beforeunload', () => {
+            if (currentBlobURL) {
+                URL.revokeObjectURL(currentBlobURL);
+            }
+        });
+        
+        // 初始化页面：默认加载示例视频（优雅启动）
+        function initDefaultVideo() {
+            // 首次加载示例视频，保证播放器不为空
+            video.src = DEFAULT_VIDEO_URL;
+            video.load();
+            video.onerror = () => {
+                showMessage('⚠️ 示例视频地址可能失效，请直接上传本地MP4文件播放', true);
+            };
+            // 显示提示信息
+            showMessage('🎬 示例视频已准备就绪 | 也可上传你的 MP4 文件或粘贴链接', false);
+        }
+        
+        // 额外：监听本地文件加载完成后自动清除之前input残留值
+        // 防止反复选择相同文件不触发change (已经通过清空value解决)
+        
+        // 优雅处理由于blob URL撤销后video标签旧引用导致的问题，但无副作用
+        
+        // 启动全部
+        function bootstrap() {
+            initDragAndDrop();
+            initFileSelect();
+            initUrlLoader();
+            initReset();
+            initDefaultVideo();
+        }
+        
+        bootstrap();
+    })();
+</script>
+</body>
+</html>
